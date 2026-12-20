@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Protection Blinding and SFCL Demo - Fateh Ouali</title><meta name="author" content="Fateh Ouali"><style>*{box-sizing:border-box}body{margin:0;background:#eef1f4;color:#1c2733;font:15px/1.42 system-ui,"Segoe UI",sans-serif}
+.page{max-width:1560px;margin:0 auto;padding:14px 20px 24px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{font-size:23px;margin:0}header p{margin:2px 0 0;color:#516070}header .who{font-weight:700;color:#1c2733}
+button,select{font:inherit;padding:7px 12px;border:1px solid #aab5c0;border-radius:6px;background:#fff;color:inherit;cursor:pointer}
+button:hover{border-color:#1c2733}button[aria-pressed=true]{background:#1c2733;border-color:#1c2733;color:#fff}
+:focus-visible{outline:3px solid #2162b8;outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+main{display:grid;gap:12px;grid-template-columns:292px minmax(0,1fr) minmax(0,1fr);align-items:start}
+section{padding:12px 14px;background:#fff;border:1px solid #d5dce3;border-radius:8px;min-width:0}
+.controls{grid-row:1/span 4;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}.wide{grid-column:2/4}
+.grid2{align-self:stretch}
+h2{font-size:16px;margin:0 0 6px}.controls h2~h2{margin-top:16px;padding-top:12px;border-top:1px solid #d5dce3}
+.sub{margin:0 0 6px;font-size:13.5px;color:#516070}
+.slider{display:grid;grid-template-columns:1fr auto;margin-bottom:9px}.slider input{grid-column:1/-1;width:100%;margin:4px 0 0;accent-color:#1c2733}
+output{font-weight:700;font-variant-numeric:tabular-nums}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}.pair label{font-size:13.5px}.pair select{width:100%;display:block;margin-top:3px;padding:6px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}.check input{margin-top:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:4.5px 6px;text-align:right;border-top:1px solid #e3e8ed}
+thead th{border:0;font-weight:700}#tab td,#tab thead th{white-space:nowrap}tbody th{text-align:left;font-weight:400}tr.key td{font-weight:700}tr.key th{font-weight:700}
+.sw{display:inline-block;width:20px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}.sw.none{border-top-style:dashed}
+.bad{color:#a3150f}
+.msg{margin:0 0 8px;padding:9px 12px;border-radius:6px;background:#eef1f4;border-left:4px solid #516070}.msg.stop{background:#fbeceb;border-color:#a3150f}.msg.ok{background:#e9f4ec;border-color:#1d7a3a}.msg.warn{background:#fdf3e0;border-color:#a86400}
+.msg p{margin:0}.msg p+p{margin-top:4px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font-size:13px;fill:#516070;font-family:inherit}svg text.ink{fill:#1c2733;font-weight:700}
+.gl{stroke:#e3e8ed}.ax{stroke:#8593a1}.cv{fill:none;stroke-width:2.2;stroke-linejoin:round}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.bar label{font-size:14px}.bar select{padding:5px 8px;margin-left:4px;max-width:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;margin:2px 0 0}
+.bus{cursor:pointer}.bus.off{cursor:default}.bus:hover:not(.off) circle{stroke:#2162b8;stroke-width:3}
+#tip{position:fixed;pointer-events:none;background:#1c2733;color:#fff;padding:7px 10px;border-radius:6px;font-size:13px;display:none;z-index:9;font-variant-numeric:tabular-nums;white-space:pre}
+.notes{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:4px 32px}.notes h2{margin-top:6px}.notes ul,.notes ol{margin:0;padding-left:20px}.notes li{margin-bottom:5px}
+.eq{font-family:Cambria,"Times New Roman",serif;font-size:17px}
+details summary{cursor:pointer;font-size:14px;margin-top:6px}details div{max-height:260px;overflow:auto}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr)}.controls{grid-row:2;position:static;max-height:none}.wide{grid-column:auto}}
+@media(max-width:600px){#tab{font-size:12.5px}#tab th,#tab td{padding:4px 3px}#tab td,#tab thead th{white-space:normal}.page{padding:10px}#net{overflow-x:auto}#net svg{width:860px}}
+</style></head><body><div class="page">
+<header><div><h1>Protection Blinding by Distributed Generation, and its Mitigation with a Resistive SFCL</h1>
+<p>Interactive demo on the IEEE 33-bus feeder, 12.66 kV, three-phase fault</p></div><p class="who">Fateh Ouali</p></header>
+<nav id="scen" aria-label="Ready-made cases"></nav>
+<main>
+<section class="controls" id="controls"></section>
+<section class="grid2"><div id="msg" aria-live="polite"></div><table id="tab"></table></section>
+<section class="grid2"><h2>Relay time-current curves</h2><p class="sub">IEC 60255 very inverse. Each dot is one case: the current the relay sees, and its trip time.</p><div id="tcc"></div><div class="legend" id="leg1"></div>
+<h2 style="margin-top:12px">Coordination: from R2 trip to R1 trip</h2><p class="sub" id="ctisub"></p><div id="cti"></div></section>
+<section class="wide"><div class="bar"><h2 style="margin:0 8px 0 0">Network: click a bus to move the</h2><button id="mF" aria-pressed="true">Fault</button><button id="mG" aria-pressed="false">DG + SFCL</button><span class="sub" style="margin:0">Grey buses are not possible for the selected item (the fault must be downstream of the DG).</span></div><div id="net"></div></section>
+<section><h2>Influence explorer</h2><div class="bar"><label>Show <select id="yk"></select></label><label>against <select id="xk"></select></label></div><div id="exp"></div><div class="legend" id="leg2"></div><details><summary>Values as a table</summary><div id="exptab"></div></details></section>
+<section><h2>First cycles of the fault current</h2><div class="bar"><label>Show <select id="wk"><option value="f">fault current (R2)</option><option value="u">current in R1</option><option value="g">DG current</option></select></label></div><div id="wav"></div><div class="legend" id="leg3"></div><p class="sub" id="wavsub" style="margin-top:6px"></p></section>
+</main>
+<section class="notes">
+<div><h2>What happens</h2><ol>
+<li>Without DG, the whole fault current comes from the substation, so relay R1 sees all of it.</li>
+<li>A DG between the substation and the fault feeds the fault too. It holds up the voltage at its bus, so the substation sends <b>less</b> current: R1 trips later, or not at all. This is protection blinding.</li>
+<li>R2, after the DG, sees <b>more</b> current and trips sooner. The CTI therefore grows, but this is not a gain: the backup relay is slower.</li>
+<li>The SFCL is in series with the DG only. When it quenches, its resistance cuts the DG current, and R1 recovers almost its original current.</li></ol></div>
+<div><h2>How it is calculated</h2>
+<p class="eq">V<sub>PCC</sub> = V (Y<sub>up</sub> + Y<sub>DG</sub>) / (Y<sub>up</sub> + Y<sub>DG</sub> + Y<sub>f</sub>)<br>I<sub>R1</sub> = |V − V<sub>PCC</sub>| · |Y<sub>up</sub>| &nbsp; I<sub>DG</sub> = |V − V<sub>PCC</sub>| · |Y<sub>DG</sub>|<br>Z<sub>DG</sub> = (0.02 + jX) · 12.66² / S<sub>DG</sub> + R<sub>SFCL</sub><br>t = TMS · 13.5 / (I / I<sub>s</sub> − 1) &nbsp; CTI = t<sub>R1</sub> − t<sub>R2</sub><br>i<sub>p</sub> = κ √2 I<sub>f</sub>, &nbsp; κ = 1.02 + 0.98 e<sup>−3R/X</sup> (IEC 60909)</p>
+<p class="sub">The time curves solve the same circuit step by step (R-L branches, fault when phase a voltage crosses zero, SFCL quench starting at 0.5 ms with a 1.5 ms time constant), without load current.</p></div>
+<div><h2>Limits to keep in mind</h2><ul>
+<li>Bolted three-phase faults only. Single-phase and two-phase faults are not covered.</li>
+<li>Load current is neglected unless the box is ticked. Then it is added to R1 as an estimate, with the DG at rated power before the fault.</li>
+<li>The DG is a fixed voltage behind a fixed reactance, so its current does not decay. For a slow remote fault, the blinding shown is an upper bound.</li>
+<li>The SFCL is <b>assumed to quench</b>. With a remote fault, the DG current can be close to its rated current and the quench is not certain.</li>
+<li>The inverter DG is an ideal current-limited source. A series SFCL cannot change its current.</li></ul></div>
+</section></div><div id="tip"></div>
+<script>
+const LINES=[[1,2,0.0922,0.047],[2,3,0.493,0.2511],[3,4,0.366,0.1864],[4,5,0.3811,0.1941],[5,6,0.819,0.707],[6,7,0.1872,0.6188],[7,8,0.7114,0.2351],[8,9,1.03,0.74],[9,10,1.044,0.74],[10,11,0.1966,0.065],[11,12,0.3744,0.1238],[12,13,1.468,1.155],[13,14,0.5416,0.7129],[14,15,0.591,0.526],[15,16,0.7463,0.545],[16,17,1.289,1.721],[17,18,0.732,0.574],[2,19,0.164,0.1565],[19,20,1.5042,1.3554],[20,21,0.4095,0.4784],[21,22,0.7089,0.9373],[3,23,0.4512,0.3083],[23,24,0.898,0.7091],[24,25,0.896,0.7011],[6,26,0.203,0.1034],[26,27,0.2842,0.1447],[27,28,1.059,0.9337],[28,29,0.8042,0.7006],[29,30,0.5075,0.2585],[30,31,0.9744,0.963],[31,32,0.3105,0.3619],[32,33,0.341,0.5302]];
+/* ---------- Calculation engine (same equations as compute_fault_state.m) ---------- */
+const C={add:(a,b)=>[a[0]+b[0],a[1]+b[1]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1]],mul:(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],
+ inv:a=>{const d=a[0]*a[0]+a[1]*a[1];return[a[0]/d,-a[1]/d]},abs:a=>Math.hypot(a[0],a[1]),pol:(m,t)=>[m*Math.cos(t),m*Math.sin(t)]};
+const VLL=12660,VPH=VLL/Math.sqrt(3),ZGRID=[0.15,1.2],PLOAD=3.715e6,QLOAD=2.3e6,SLOAD=Math.hypot(PLOAD,QLOAD),W=2*Math.PI*50;
+const PARENT={},CHILD={};
+LINES.forEach(([f,t,r,x])=>{PARENT[t]={bus:f,z:[r,x]};(CHILD[f]=CHILD[f]||[]).push(t)});
+function pathZ(from,to){let z=[0,0],b=to;while(b!==from){if(!PARENT[b])return null;z=C.add(z,PARENT[b].z);b=PARENT[b].bus}return z}
+function downstream(b){const o=[],s=[...(CHILD[b]||[])];while(s.length){const n=s.pop();o.push(n);s.push(...(CHILD[n]||[]))}return o.sort((a,b)=>a-b)}
+function firstTowards(root,target){let b=target;while(PARENT[b]){if(PARENT[b].bus===root)return b;b=PARENT[b].bus}return null}
+const tripTime=(I,Is,tms)=>I>Is?tms*13.5/(I/Is-1):Infinity;       // IEC 60255 very inverse
+const zDG=p=>{const zb=VLL*VLL/p.S;return[0.02*zb,p.X*zb]};
+const DEFAULTS={dg:6,fault:7,S:3.1e6,X:0.15,R:40,type:'sync',k:1.5,phi:-90,Is1:350,T1:0.25,Is2:200,T2:0.15,cti:0.3,load:false};
+/* kind: 'none' (without DG), 'dg', 'sfcl' */
+function solve(p,kind){
+  const Zu=C.add(ZGRID,pathZ(1,p.dg)),Zf=pathZ(p.dg,p.fault),Yu=C.inv(Zu),Yf=C.inv(Zf),V=[VPH,0];
+  const on=kind!=='none'&&p.S>0,inv=on&&p.type==='inv';
+  let Yd=[0,0],Vp,Id=[0,0],Rs=0;
+  if(inv){const m=p.k*p.S/(Math.sqrt(3)*VLL);Vp=C.mul(C.mul(V,Yu),C.inv(C.add(Yu,Yf)));
+    for(let i=0;i<50;i++){Id=C.pol(m,Math.atan2(Vp[1],Vp[0])+p.phi*Math.PI/180);const n=C.mul(C.add(C.mul(V,Yu),Id),C.inv(C.add(Yu,Yf)));const e=C.abs(C.sub(n,Vp));Vp=n;if(e<1e-9*VPH)break}
+  }else{ if(on){const z=zDG(p);Rs=kind==='sfcl'?p.R:0;Yd=C.inv([z[0]+Rs,z[1]])}
+    const Ys=C.add(Yu,Yd);Vp=C.mul(C.mul(V,Ys),C.inv(C.add(Ys,Yf)));Id=C.mul(C.sub(V,Vp),Yd)}
+  let I1=C.mul(C.sub(V,Vp),Yu);
+  if(p.load){const P=PLOAD-(on?p.S:0);I1=C.add(I1,[P/(3*VPH),-QLOAD/(3*VPH)])}   // pre-fault load current (R4)
+  const i1=C.abs(I1),i2=C.abs(C.mul(Vp,Yf)),id=C.abs(Id);
+  const Ze=C.add(Zf,C.inv(C.add(Yu,Yd))),kap=1.02+0.98*Math.exp(-3*Ze[0]/Ze[1]);
+  const t1=tripTime(i1,p.Is1,p.T1),t2=tripTime(i2,p.Is2,p.T2),Psf=inv&&kind==='sfcl'?3*id*id*p.R:3*id*id*Rs;
+  return{I1:i1,I2:i2,Id:id,V:C.abs(Vp)/VPH,t1,t2,cti:t1-t2,kappa:inv?NaN:kap,ip:inv?NaN:kap*Math.SQRT2*i2/1e3,P:Psf/1e6,E:Psf*t2/1e6,E1:Psf*t1/1e6};
+}
+function solveAll(p){const r={none:solve(p,'none'),dg:solve(p,'dg'),sfcl:solve(p,'sfcl')};
+  for(const k in r){r[k].eta=100*(1-r[k].I1/r.none.I1);r[k].dt=r[k].t1-r.none.t1}return r}
+function sizeSFCL(p,ms){let ok=null;for(let R=100;R>=0;R--){const a=solveAll({...p,R});if(a.sfcl.dt<=ms/1e3)ok=R;else break}return ok}
+/* Time-domain currents of the same circuit; SFCL R(t)=R(1-exp(-(t-tq)/tau)), no load current */
+function wave(p,kind,phaseDeg=0,tEnd=0.1,tau=1.5e-3,dt=2e-5){
+  const Zu=C.add(ZGRID,pathZ(1,p.dg)),Zf=pathZ(p.dg,p.fault),on=kind!=='none'&&p.S>0,z=on?zDG(p):[1e6,1e-3];
+  const Lu=Zu[1]/W,Lf=Zf[1]/W,Ld=z[1]/W,a=Lu+Lf,d=Ld+Lf,det=a*d-Lf*Lf,ph=phaseDeg*Math.PI/180,tq=5e-4;
+  const f=(t,u,g)=>{const e=VPH*Math.SQRT2*Math.sin(W*t+ph),Rs=kind==='sfcl'&&t>tq?p.R*(1-Math.exp(-(t-tq)/tau)):0;
+    const b1=e-Zu[0]*u-Zf[0]*(u+g);if(!on)return[b1/a,0];const b2=e-(z[0]+Rs)*g-Zf[0]*(u+g);return[(d*b1-Lf*b2)/det,(a*b2-Lf*b1)/det]};
+  let u=0,g=0;const T=[0],F=[0],G=[0],U=[0],n=Math.round(tEnd/dt);
+  for(let i=0;i<n;i++){const t=i*dt,k1=f(t,u,g),k2=f(t+dt/2,u+dt/2*k1[0],g+dt/2*k1[1]),k3=f(t+dt/2,u+dt/2*k2[0],g+dt/2*k2[1]),k4=f(t+dt,u+dt*k3[0],g+dt*k3[1]);
+    u+=dt/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);g+=dt/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);T.push(t+dt);F.push(u+g);G.push(g);U.push(u)}
+  return{t:T,f:F,g:G,u:U};
+}
+/* ---------- Interface ---------- */
+const $=i=>document.getElementById(i),K=['none','dg','sfcl'],NAME={none:'Without DG',dg:'DG',sfcl:'DG + SFCL'},COL={none:'#1c2733',dg:'#c2410c',sfcl:'#2a78d6'},DASH={none:'7 4',dg:'',sfcl:''};
+const same=()=>p.type==='inv'||p.R===0;
+let p={...DEFAULTS},mode='fault',cur='near';
+const SC={near:['Near fault (6 → 7)',{}],far:['Remote fault (6 → 18)',{fault:18}],nopick:['R1 does not pick up (13 → 18)',{dg:13,fault:18}],load:['Same, with load current',{dg:13,fault:18,load:true}],high:['100 % DG penetration',{S:4.37e6}],big:['Strong SFCL (100 Ω)',{R:100}],inv:['Inverter DG (PV)',{type:'inv'}]};
+const fx=(v,d=0)=>!isFinite(v)?'–':(Math.abs(v)<.5*10**-d?0:v).toFixed(d),tm=v=>isNaN(v)?'–':v===Infinity?'no trip':v<10?v.toFixed(3)+' s':v.toFixed(1)+' s',ms=v=>v===Infinity?'no trip':Math.abs(v)<1?fx(v*1e3,1)+' ms':v.toFixed(2)+' s';
+const sw=k=>`<span class="sw ${k}" style="color:${COL[k]}"></span>`;
+const ROWS=[['R1 current','I1',v=>fx(v)+' A',1],['R2 current = fault current','I2',v=>fx(v)+' A'],['DG current','Id',v=>fx(v)+' A'],['Voltage at the DG bus','V',v=>fx(v,3)+' pu'],['R1 current lost (blinding)','eta',v=>fx(v,1)+' %'],['R1 trip time (backup)','t1',tm,1],['R1 delay due to the DG','dt',ms,1],['R2 trip time (primary)','t2',tm],['CTI = t(R1) − t(R2)','cti',tm,1],['Peak current iₚ','ip',v=>isNaN(v)?'–':fx(v,2)+' kA'],['SFCL power, 3 phases','P',v=>fx(v,2)+' MW'],['SFCL energy until R2 trips','E',v=>isFinite(v)?fx(v,2)+' MJ':'–']];
+function slider(id,lab,min,max,st,val,txt){return`<label class="slider"><span>${lab}</span><output>${txt}</output><input type="range" data-k="${id}" min="${min}" max="${max}" step="${st}" value="${val}"></label>`}
+const SL={S:()=>['DG rated power',0,4.4,.1,p.S/1e6,fx(p.S/1e6,1)+' MVA · '+fx(100*p.S/SLOAD)+' %'],X:()=>['DG reactance X',.1,1.7,.05,p.X,fx(p.X,2)+' pu'],k:()=>['Fault current limit',1,2,.1,p.k,fx(p.k,1)+' × rated'],phi:()=>['Current angle to voltage',-90,0,15,p.phi,fx(p.phi)+'°'],R:()=>['SFCL resistance',0,100,1,p.R,fx(p.R)+' Ω'],Is1:()=>['R1 pickup current',200,600,5,p.Is1,p.Is1+' A'],T1:()=>['R1 TMS',.05,.6,.01,p.T1,fx(p.T1,2)],Is2:()=>['R2 pickup current',50,500,5,p.Is2,p.Is2+' A'],T2:()=>['R2 TMS',.05,.6,.01,p.T2,fx(p.T2,2)],cti:()=>['Minimum CTI',.2,.5,.05,p.cti,fx(p.cti,2)+' s']};
+const sl=k=>slider(k,...SL[k]());
+function controls(){
+  const opt=(a,v)=>a.map(b=>`<option ${b===v?'selected':''}>${b}</option>`).join(''),dgs=Object.keys(CHILD).map(Number).filter(b=>b>1);
+  $('controls').innerHTML=`<h2>Distributed generation</h2><div class="pair"><label>DG bus<select data-s="dg">${opt(dgs,p.dg)}</select></label><label>Fault bus<select data-s="fault">${opt(downstream(p.dg),p.fault)}</select></label></div>
+  <div class="bar"><button data-t="sync" aria-pressed="${p.type==='sync'}">Synchronous</button><button data-t="inv" aria-pressed="${p.type==='inv'}">Inverter (PV)</button></div>${sl('S')}${p.type==='sync'?sl('X'):sl('k')+sl('phi')}
+  <h2>SFCL, in series with the DG</h2>${sl('R')}<p class="sub" id="size"></p>
+  <h2>Relays</h2>${['Is1','T1','Is2','T2','cti'].map(sl).join('')}
+  <label class="check"><input type="checkbox" id="ld" ${p.load?'checked':''}><span>Add the pre-fault load current to R1 (estimate)</span></label><p style="margin:12px 0 0"><button id="rst">Reset all</button></p>`;
+}
+function nav(){$('scen').innerHTML=Object.entries(SC).map(([k,v])=>`<button data-c="${k}" aria-pressed="${k===cur}">${v[0]}</button>`).join('')}
+/* chart helper */
+const lin=(a,b,c,d)=>v=>c+(v-a)/(b-a)*(d-c),logs=(a,b,c,d)=>{const f=lin(Math.log10(a),Math.log10(b),c,d);return v=>f(Math.log10(v))};
+function nice(a,b,n=5){if(a===b){a-=1;b+=1}const s=(b-a)/n,m=10**Math.floor(Math.log10(s)),q=[1,2,2.5,5,10].find(x=>x*m>=s*.999)*m,o=[];for(let i=Math.floor(a/q+1e-9);i<=Math.ceil(b/q-1e-9);i++)o.push(+(i*q).toPrecision(10));return o}
+const T=(x,y,s,a='middle',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`,Ln=(x1,y1,x2,y2,c,st='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}" ${st}/>`;
+const dot=(x,y,k,r=6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${k==='none'?'#fff':COL[k]}" stroke="${k==='none'?COL[k]:'#fff'}" stroke-width="2"/>`;
+const svg=(w,h,s,l)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${l}">${s}</svg>`;
+function tcc(a){
+  const w=620,h=330,x=logs(100,10000,50,w-12),y=logs(.1,100,h-40,14);let s='';
+  for(const v of[100,200,500,1000,2000,5000,10000])s+=Ln(x(v),14,x(v),h-40,'gl')+T(v===10000?x(v)-8:x(v),h-23,v>=1000?v/1000+'k':v);
+  for(const v of[.1,1,10,100])s+=Ln(50,y(v),w-12,y(v),'gl')+T(44,y(v)+4,v,'end');
+  s+=T((w+38)/2,h-5,'Current (A)')+T(54,11,'Trip time (s)','start');
+  const cv=(Is,tms,d)=>{let q='';for(let i=0;i<=200;i++){const I=Is*1.001*(10000/(Is*1.001))**(i/200),t=tripTime(I,Is,tms);if(t<=100&&t>=.1)q+=(q?'L':'M')+x(I).toFixed(1)+' '+y(t).toFixed(1)}return`<path d="${q}" class="cv" stroke="#8593a1" stroke-dasharray="${d}"/>`};
+  s+=cv(p.Is1,p.T1,'')+cv(p.Is2,p.T2,'3 4');
+  const lab=(Is,tms,t,n,an,dx)=>{const I=Is*(1+tms*13.5/t);return T(x(I)+dx,y(t)+4,n,an,'ink')};s+=lab(p.Is1,p.T1,45,'R1','start',10)+lab(p.Is2,p.T2,45,'R2','end',-10);
+  for(const k of K){if(k!=='none'&&p.S===0)continue;const r=a[k];if(r.t1<=100)s+=dot(x(r.I1),y(Math.max(.1,r.t1)),k,k==='none'||k==='dg'&&same()?8:6);else s+=`<path d="M${x(r.I1)-6} 20l12 12m0 -12l-12 12" stroke="${COL[k]}" stroke-width="3"/>`+T(x(r.I1)+11,31,r.t1===Infinity?'R1: no trip':'R1: '+tm(r.t1),'start');
+    if(r.t2<=100&&r.I2<10000)s+=dot(x(r.I2),y(Math.max(.1,r.t2)),k,k==='none'||k==='dg'&&same()?8:6)}
+  $('tcc').innerHTML=svg(w,h,s,'Relay time-current curves');
+}
+function ctiBars(a){
+  const w=620,ks=K.filter(k=>k==='none'||p.S>0),h=ks.length*34+34,fin=ks.map(k=>a[k].t1).filter(isFinite),mx=Math.max(...fin,...ks.map(k=>isFinite(a[k].t2)?a[k].t2:0),.5)*1.05,tk=nice(0,mx),x=lin(0,tk.at(-1),98,w-64);let s='';
+  for(const v of tk)s+=Ln(x(v),4,x(v),h-30,'gl')+T(x(v),h-14,v);s+=T(w-8,h-14,'s','end');
+  ks.forEach((k,i)=>{const r=a[k],y=20+i*34,e=isFinite(r.t1)?x(r.t1):w-70,b=isFinite(r.t2)?x(r.t2):98;s+=T(90,y+5,NAME[k],'end','ink')+Ln(b,y,e,y,'',`stroke="${COL[k]}" stroke-width="3" ${k==='none'||!isFinite(r.t1)?'stroke-dasharray="7 4"':''}`)+(isFinite(r.t2)?dot(b,y,k):'')+(isFinite(r.t1)?dot(e,y,k):`<path d="M${e} ${y-6}l9 6l-9 6" fill="none" stroke="${COL[k]}" stroke-width="3"/>`)+T(e+12,y+5,isFinite(r.cti)?r.cti.toFixed(r.cti<10?2:0)+' s':'no trip','start','ink')});
+  $('cti').innerHTML=svg(w,h,s,'Trip times of R2 and R1');
+  $('ctisub').textContent='The length is the CTI (minimum '+p.cti.toFixed(2)+' s). Longer means a slower backup, not a better one.';
+}
+const POS={};(()=>{for(let i=1;i<=18;i++)POS[i]=[40+(i-1)*56,92];for(let i=0;i<4;i++)POS[19+i]=[96+(i+.5)*56,34];for(let i=0;i<3;i++)POS[23+i]=[152+(i-.0)*56,152];for(let i=0;i<8;i++)POS[26+i]=[348+i*56,152]})();
+function network(){
+  const w=1030,h=188,ds=downstream(p.dg),r2=firstTowards(p.dg,p.fault),onp=new Set();let b=p.fault;while(b){onp.add(b);b=PARENT[b]&&PARENT[b].bus}let s='';
+  for(const [f,t] of LINES){const[a,c]=[POS[f],POS[t]],hot=onp.has(t);const d=a[1]===c[1]?`M${a}L${c}`:`M${a}L${a[0]} ${c[1]}L${c}`;s+=`<path d="${d}" fill="none" stroke="${hot?'#1c2733':'#b9c3cd'}" stroke-width="${hot?4:2.5}"/>`}
+  s+=`<path d="M4 92H28" stroke="#1c2733" stroke-width="4"/>`+T(2,124,'Grid','start','ink');
+  const rl=(x,y,n)=>`<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="3" fill="#fff" stroke="#1c2733" stroke-width="2"/>`+T(x,y+5,n,'middle','ink');
+  for(let i=1;i<=33;i++){const[x,y]=POS[i],ok=mode==='fault'?ds.includes(i):i>1&&CHILD[i],isF=i===p.fault,isG=i===p.dg;
+    s+=`<g class="bus ${ok?'':'off'}" data-b="${ok?i:''}"><title>Bus ${i}</title><circle cx="${x}" cy="${y}" r="13" fill="${isF?'#a3150f':isG?'#2a78d6':ok?'#fff':'#e3e8ed'}" stroke="${isF?'#a3150f':isG?'#2a78d6':ok||onp.has(i)?'#1c2733':'#b9c3cd'}" stroke-width="1.6"/><text x="${x}" y="${y+4.5}" text-anchor="middle" style="fill:${isF||isG?'#fff':ok||onp.has(i)?'#1c2733':'#6b7885'};font-weight:700">${i}</text></g>`}
+  const mid=(a,b)=>POS[a][1]===POS[b][1]?[(POS[a][0]+POS[b][0])/2,POS[a][1]]:[(POS[a][0]+POS[b][0])/2,POS[b][1]];
+  s+=rl(68,92,'R1');let m=mid(p.dg,r2);if(p.dg===2&&r2===3)m=[124,92];if(POS[p.dg][0]===POS[r2][0])m=[POS[r2][0],122];s+=rl(m[0],m[1],'R2');
+  const[gx,gy]=POS[p.dg],up=gy<=92;s+=T(gx,up?gy-20:gy+28,'DG + SFCL','middle','ink');const[fx_,fy]=POS[p.fault];s+=T(fx_,fy===92?fy-20:fy===34?fy-18:fy+28,'Fault','middle','ink');
+  $('net').innerHTML=svg(w,h,s,'IEEE 33-bus feeder with DG, fault and relays');
+}
+const XK={R:['SFCL resistance (Ω)',()=>Array.from({length:101},(_,i)=>i),(q,v)=>({...q,R:v}),()=>p.R],S:['DG penetration (% of load)',()=>Array.from({length:101},(_,i)=>i),(q,v)=>({...q,S:v/100*SLOAD}),()=>100*p.S/SLOAD],X:['DG reactance (pu)',()=>Array.from({length:81},(_,i)=>.1+i*.02),(q,v)=>({...q,X:v}),()=>p.X],Is1:['R1 pickup current (A)',()=>Array.from({length:81},(_,i)=>200+i*5),(q,v)=>({...q,Is1:v}),()=>p.Is1],fault:['fault bus (near to far)',()=>downstream(p.dg).sort((a,b)=>C.abs(pathZ(p.dg,a))-C.abs(pathZ(p.dg,b))),(q,v)=>({...q,fault:v}),()=>p.fault]};
+const YK={t1:['R1 trip time (s)',1],dt:['R1 delay due to the DG (ms)',1e3],I1:['R1 current (A)',1],eta:['R1 current lost (%)',1],cti:['CTI (s)',1],Id:['DG current (A)',1],I2:['fault current, R2 (A)',1],ip:['peak current iₚ (kA)',1],V:['voltage at the DG bus (pu)',1],P:['SFCL power (MW)',1]};
+let xk='R',yk='t1';
+function hover(box,w,h,pts,fmt){const g=box.querySelector('svg'),l=g.querySelector('.hair');g.onpointermove=e=>{const r=g.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*w;let i=0;pts.forEach((x,j)=>{if(Math.abs(x-mx)<Math.abs(pts[i]-mx))i=j});l.setAttribute('x1',pts[i]);l.setAttribute('x2',pts[i]);l.style.display='';const t=$('tip');t.textContent=fmt(i);t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+'px';t.style.top=e.clientY+14+'px'};g.onpointerleave=()=>{l.style.display='none';$('tip').style.display='none'}}
+function explorer(){
+  if(p.type==='inv'&&xk==='X')xk='S';
+  $('xk').innerHTML=Object.entries(XK).filter(([k])=>!(k==='X'&&p.type==='inv')).map(([k,v])=>`<option value="${k}" ${k===xk?'selected':''}>${v[0]}</option>`).join('');$('yk').innerHTML=Object.entries(YK).map(([k,v])=>`<option value="${k}" ${k===yk?'selected':''}>${v[0]}</option>`).join('');
+  const X=XK[xk],Y=YK[yk],xs=X[1](),cat=xk==='fault',R=xs.map(v=>solveAll(X[2](p,v))),val=K.map(k=>R.map(r=>r[k][yk]*Y[1])),w=620,h=320,bt=h-42,all=val.flat().filter(isFinite);
+  if(!all.length){$('exp').innerHTML='<p class="msg">Not defined for an inverter DG: the IEC 60909 peak factor applies to voltage sources.</p>';$('exptab').innerHTML='';return}
+  let lo=Math.min(...all),hi=Math.max(...all);const noT=val.some(a=>a.includes(Infinity)),lg=lo>0&&hi/lo>15,tp=noT?42:16;let y,tk;
+  if(lg){const a=10**Math.floor(Math.log10(lo)),b=10**Math.ceil(Math.log10(hi));y=logs(a,b,bt,tp);tk=[];for(let v=a;v<=b*1.01;v*=10)for(const m of[1,2,5])if(v*m<=b*1.001&&(m===1||b/a<=1000))tk.push(+(v*m).toPrecision(3))}
+  else{if(hi-lo<Math.abs(hi)*.02+1e-9){const c=Math.abs(hi)*.05+.5;lo-=c;hi+=c;if(all.every(v=>v>=-1e-9))lo=Math.max(0,lo)}tk=nice(lo,hi);y=lin(tk[0],tk.at(-1),bt,tp)}
+  const x=cat?lin(-.5,xs.length-.5,58,w-10):lin(xs[0],xs.at(-1),58,w-14),px=xs.map((v,i)=>x(cat?i:v));let s='';
+  for(const v of tk)s+=Ln(58,y(v),w-10,y(v),'gl')+T(52,y(v)+4,v,'end');
+  if(cat)xs.forEach((v,i)=>s+=T(px[i],bt+17,v,'middle',v===p.fault?'ink':''));else for(const v of nice(xs[0],xs.at(-1)))if(v>=xs[0]-1e-9&&v<=xs.at(-1)+1e-9)s+=T(x(v),bt+17,v);
+  s+=T((w+48)/2,h-6,X[0][0].toUpperCase()+X[0].slice(1))+Ln(58,bt,w-10,bt,'ax');
+  const cx=X[3](),ci=cat?xs.indexOf(cx):cx;if(cat||(cx>=xs[0]&&cx<=xs.at(-1)+.5))s+=Ln(x(ci),tp,x(ci),bt,'','stroke="#8593a1" stroke-dasharray="2 4" stroke-width="1.5"');
+  if(yk==='cti'&&!lg&&p.cti>=tk[0]&&p.cti<=tk.at(-1))s+=Ln(58,y(p.cti),w-10,y(p.cti),'','stroke="#a3150f"')+T(w-12,y(p.cti)-5,'minimum','end');
+  if(noT)s+=Ln(58,20,w-10,20,'gl')+T(52,24,'no trip','end');
+  K.forEach((k,j)=>{if(cat){val[j].forEach((v,i)=>{if(!isNaN(v))s+=dot(px[i],v===Infinity?20:y(v),k,j===0?7:j===1&&same()?8:5)})}else{let q='',pen=0;val[j].forEach((v,i)=>{if(isFinite(v)){q+=(pen?'L':'M')+px[i].toFixed(1)+' '+y(v).toFixed(1);pen=1}else pen=0});s+=`<path d="${q}" class="cv" style="stroke-width:${k==='dg'&&same()?6:2.2}" stroke="${COL[k]}" stroke-dasharray="${DASH[k]}"/>`;let a=-1;val[j].forEach((v,i)=>{if(v===Infinity){if(a<0)a=i;if(i===xs.length-1||val[j][i+1]!==Infinity){s+=Ln(px[a],20,px[i]+(a===i?3:0),20,'',`stroke="${COL[k]}" stroke-width="4"`);a=-1}}})}});
+  s+=Ln(0,tp,0,bt,'hair','stroke="#1c2733" style="display:none"');$('exp').innerHTML=svg(w,h,s,Y[0]+' against '+X[0]);
+  const f=v=>v===Infinity?'no trip':isNaN(v)?'–':Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(3),xv=v=>cat?'bus '+v:+v.toFixed(2);
+  hover($('exp'),w,h,px,i=>`${X[0]}: ${xv(xs[i])}\n`+K.map((k,j)=>`${NAME[k]}: ${f(val[j][i])}`).join('\n'));
+  const st=cat?1:5;$('exptab').innerHTML=`<table><thead><tr><th style="text-align:left">${X[0]}</th>${K.map(k=>`<th>${NAME[k]}</th>`).join('')}</tr></thead><tbody>${xs.map((v,i)=>i%st?'':`<tr><th>${xv(v)}</th>${val.map(a=>`<td>${f(a[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function waves(){
+  if(p.type==='inv'){$('wav').innerHTML='<p class="msg">Not available for an inverter DG: its first cycles depend on the inverter control, which is not modelled here.</p>';$('wavsub').textContent='';$('leg3').innerHTML='';return}
+  const c=$('wk').value,ks=K.filter(k=>k==='none'?c!=='g':p.S>0);if(!ks.length){$('wav').innerHTML='<p class="msg">No DG: its rated power is set to 0.</p>';$('leg3').innerHTML='';$('wavsub').textContent='';return}
+  $('leg3').innerHTML=ks.map(k=>`<span>${sw(k)}${NAME[k]}</span>`).join('');
+  const D=ks.map(k=>wave(p,k,0,.08)),sc=1e-3,w=620,h=320,bt=h-42,st=10;let m=0;D.forEach(d=>d[c].forEach(v=>m=Math.max(m,Math.abs(v)*sc)));const mn=Math.min(...D.map(d=>Math.min(...d[c])))*sc,mxx=Math.max(...D.map(d=>Math.max(...d[c])))*sc,tk=nice(mn,mxx),y=lin(tk[0],tk.at(-1),bt,18),x=lin(0,80,58,w-14);let s='';
+  for(const v of tk)s+=Ln(58,y(v),w-10,y(v),v===0?'ax':'gl')+T(52,y(v)+4,v,'end');for(let v=0;v<=80;v+=20)s+=Ln(x(v),18,x(v),bt,'gl')+T(x(v),bt+17,v);s+=T((w+48)/2,h-6,'Time after the fault (ms)')+T(58,12,'kA, phase a','start');
+  const px=[];D[0].t.forEach((t,i)=>{if(i%st===0)px.push(x(t*1e3))});
+  D.forEach((d,j)=>{let q='';d[c].forEach((v,i)=>{if(i%st===0)q+=(q?'L':'M')+x(d.t[i]*1e3).toFixed(1)+' '+y(v*sc).toFixed(1)});s+=`<path d="${q}" class="cv" stroke="${COL[ks[j]]}" stroke-dasharray="${DASH[ks[j]]}"/>`});
+  s+=Ln(0,18,0,bt,'hair','stroke="#1c2733" style="display:none"');$('wav').innerHTML=svg(w,h,s,'Current in the first cycles after the fault');
+  hover($('wav'),w,h,px,i=>`${fx(D[0].t[i*st]*1e3,1)} ms\n`+D.map((d,j)=>`${NAME[ks[j]]}: ${fx(d[c][i*st]*sc,2)} kA`).join('\n'));
+  const n=1000,pk=ks.map((k,j)=>{let v=0;for(const ph of[0,-120,120]){const d=ph?wave(p,k,ph,.02):D[j];for(let i=0;i<=n;i++)v=Math.max(v,Math.abs(d[c][i]))}return`${NAME[k]} ${fx(v*sc,2)} kA`});
+  $('wavsub').textContent='Highest peak of the three phases in the first cycle: '+pk.join(', ')+'.';
+}
+function message(a){
+  const n=a.none,d=a.dg,f=a.sfcl,In=p.S/(Math.sqrt(3)*VLL);let c='',m=[];
+  if(p.S===0){c='';m.push('<b>No DG.</b> R1 sees the whole fault current and trips in '+tm(n.t1)+'.')}
+  else if(n.t1===Infinity){c='stop';m.push('<b>R1 does not pick up even without DG.</b> Its pickup current ('+p.Is1+' A) is too high for this fault ('+fx(n.I1)+' A).')}
+  else if(d.t1===Infinity){c='stop';m.push(`<b>Blinding: with the DG, R1 does not pick up.</b> It sees ${fx(d.I1)} A, below its ${p.Is1} A pickup.`);m.push(f.t1===Infinity?(p.type==='inv'?'The SFCL cannot help: it does not change the current of an inverter DG.':'This SFCL is not enough to restore the pickup.'):`With the SFCL, R1 trips in ${tm(f.t1)} (${tm(n.t1)} without DG).`);
+    if(!p.load){const q=solve({...p,load:true},'dg');if(q.t1<Infinity)m.push(`But if the load current is added, R1 picks up and trips in ${tm(q.t1)}.`)}}
+  else{const pc=100*d.dt/n.t1;if(p.type==='inv'){c='';m.push(`<b>Inverter DG: R1 changes by only ${ms(d.dt)}</b> (${fx(pc,1)} %). Its current is limited to ${fx(p.k,1)} × rated, so there is little blinding, and the SFCL has no effect on it.`)}
+    else if(d.dt<=0){m.push('The DG does not delay R1 in this case.')}
+    else{c=f.dt<.25*d.dt?'ok':'warn';m.push(`<b>The DG delays R1 by ${ms(d.dt)}</b> (+${fx(pc,pc<10?1:0)} %). With the SFCL the delay is ${ms(f.dt)}: ${fx(100*(1-f.dt/d.dt))} % of it is recovered.`)}}
+  if(p.S>0&&n.t1>3&&n.t1<Infinity)m.push(`Even without DG, R1 is slow here (${tm(n.t1)}): this fault is far from the substation.`);
+  const low=K.filter(k=>isFinite(a[k].cti)&&a[k].cti<p.cti-1e-9);if(low.length){c='stop';m.push(`<b>CTI below ${p.cti.toFixed(2)} s:</b> ${low.map(k=>NAME[k]+' '+a[k].cti.toFixed(2)+' s').join(', ')}. R1 may trip before R2 clears the fault.`)}
+  if(p.type==='sync'&&p.S>0&&p.R>0&&d.Id<2*In){if(c==='ok')c='warn';m.push(`Caution: the DG current is only ${fx(d.Id/In,1)} × rated (${fx(In)} A). The SFCL may not quench, and then nothing changes from the “DG” case.`)}
+  $('msg').innerHTML=`<div class="msg ${c}">${m.map(t=>'<p>'+t+'</p>').join('')}</div>`;
+}
+function render(full){
+  if(full)controls();else document.querySelectorAll('[data-k]').forEach(e=>{e.previousElementSibling.textContent=SL[e.dataset.k]()[5]});
+  const a=solveAll(p);nav();message(a);
+  $('tab').innerHTML=`<thead><tr><th></th>${K.map(k=>`<th>${sw(k)}${NAME[k]}</th>`).join('')}</tr></thead><tbody>${ROWS.map(([l,k,f,key])=>`<tr class="${key?'key':''}"><th>${l}</th>${K.map(c=>{const v=a[c][k],na=(k==='P'||k==='E')&&c!=='sfcl'||(k==='eta'||k==='dt')&&c==='none'||k==='Id'&&c==='none'||(p.type==='inv'&&c==='sfcl'&&(k==='P'||k==='E')),bad=v===Infinity||(k==='cti'&&v<p.cti-1e-9);return`<td class="${!na&&bad?'bad':''}">${na?'–':f(v)}</td>`}).join('')}</tr>`).join('')}</tbody>`;
+  const z=p.type==='sync'&&p.S>0?sizeSFCL(p,10):null;$('size').textContent=p.type==='inv'?'No effect on an inverter DG.':p.S===0?'':z===null?'Even 100 Ω leaves more than 10 ms of R1 delay here.':z===0?'R1 delay is already below 10 ms without SFCL.':`For an R1 delay of 10 ms or less: at least ${z} Ω.`;
+  $('mF').setAttribute('aria-pressed',mode==='fault');$('mG').setAttribute('aria-pressed',mode==='dg');
+  tcc(a);ctiBars(a);network();explorer();waves();
+}
+function setDG(b){p.dg=b;if(!downstream(b).includes(p.fault))p.fault=CHILD[b][0]}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;p[k]=k==='S'?e.target.value*1e6:+e.target.value;cur='';render()});
+document.addEventListener('change',e=>{const t=e.target,s=t.dataset.s;if(s){cur='';s==='dg'?setDG(+t.value):p.fault=+t.value;render(1)}else if(t.id==='ld'){p.load=t.checked;cur='';render()}else if(t.id==='xk'){xk=t.value;explorer()}else if(t.id==='yk'){yk=t.value;explorer()}else if(t.id==='wk')waves()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-c],[data-t],[data-b],#mF,#mG,#rst');if(!t)return;
+  if(t.dataset.c){cur=t.dataset.c;p={...DEFAULTS,...SC[cur][1]};render(1)}else if(t.dataset.t){p.type=t.dataset.t;cur='';render(1)}else if(t.dataset.b){const b=+t.dataset.b;cur='';if(mode==='fault')p.fault=b;else setDG(b);render(1)}
+  else if(t.id==='mF'||t.id==='mG'){mode=t.id==='mF'?'fault':'dg';render()}else if(t.id==='rst'){cur='near';p={...DEFAULTS};render(1)}});
+const L=K.map(k=>`<span>${sw(k)}${NAME[k]}</span>`).join('');$('leg1').innerHTML=L;$('leg2').innerHTML=L+'<span>┊ present setting</span>';
+render(1);
+</script></body></html>
